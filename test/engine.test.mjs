@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sampleKeyframes, renderFrame, renderFrames } from '../src/engine.mjs';
+const keys=[{t:0,x:0,y:10,opacity:0},{t:2,x:100,y:30}];
+test('linear interpolation',()=>assert.deepEqual(sampleKeyframes(keys,1),{t:1,x:50,y:20,opacity:0.5}));
+test('endpoint clamping',()=>assert.equal(sampleKeyframes(keys,5).x,100));
+test('smooth easing',()=>assert.equal(sampleKeyframes(keys,0.5,'smooth').x,15.625));
+test('rejects duplicate times',()=>assert.throws(()=>sampleKeyframes([keys[0],keys[0]],0)));
+const scene={width:100,height:200,duration:1,fps:4,layers:[{type:'circle',radius:5,fill:'#fff',keyframes:keys}]};
+test('renders SVG',()=>assert.match(renderFrame(scene,1),/<circle cx="50" cy="20" r="5"/));
+test('frame count and spacing',()=>assert.deepEqual([...renderFrames(scene)].map(f=>f.time),[0,0.25,0.5,0.75]));
+test('escapes attribute values',()=>assert.match(renderFrame({...scene,background:'"<'},0),/fill="&quot;&lt;"/));
